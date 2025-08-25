@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>Vector Create</title>
+	<style>
+		:root {
+			--bg: #0f1724;
+			--panel: #0b1220;
+			--panel-transparent: rgba(11, 18, 32, 0.3);
+			--accent: #06b6d4;
+			--muted: #9aa4b2;
+			--surface: #071127;
+		}
+		html, body {
+			height: 100%;
+			margin: 0;
+			font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+			background: linear-gradient(180deg, #071129 0%, #041024 100%);
+			color: #e6eef6;
+		}
+		.app {
+			display: flex;
+			height: 100vh;
+			gap: 8px;
+			padding: 12px;
+			box-sizing: border-box;
+		}
+		.left, .right {
+			width: 350px;
+			background: var(--panel);
+			border-radius: 10px;
+			padding: 10px;
+			box-shadow: 0 6px 18px rgba(2, 6, 23, .6);
+			overflow: auto;
+		}
+		.overlay {
+			position: fixed;
+			inset: 0;
+			display: none;
+			background: rgba(0, 0, 0, 0.4);
+			align-items: center;
+			justify-content: center;
+		}
+		.panel {
+			background: var(--panel-transparent);
+			width: 80%;
+			height: 70%;
+			display: flex;
+			flex-direction: column;
+			border-radius: 12px;
+			overflow: hidden;
+			box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+			position: relative;
+			animation: fadeIn 0.2s;
+			backdrop-filter: blur(6px);
+		}
+		.panel-horizontal {
+			flex: 1 1 auto;
+			display: flex;
+			width: 100%;
+			height: 100%;
+			min-height: 0;
+		}
+		.panel-vertical {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+		}
+		@keyframes fadeIn {
+			from { opacity: 0; transform: scale(0.95); }
+			to   { opacity: 1; transform: scale(1); }
+		}
+		#closeBtn {
+			position: absolute;
+			top: 6px;
+			right: 10px;
+			cursor: pointer;
+			font-weight: bold;
+			font-size: 20px;
+			background: none;
+			border: none;
+			color: #333;
+		}
+		textarea.editor {
+			flex: 1;
+			border: none;
+			outline: none;
+			font-family: monospace;
+			font-size: 14px;
+			padding: 8px;
+			resize: none;
+			background: rgba(0, 0, 0, 0.0);
+			color: #ddd;
+			tab-size: 4;
+		}
+		.panel-top {
+			flex: 0 0 auto;
+		}
+		.center {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+		}
+		.canvas-wrap {
+			flex: 1;
+			background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), transparent);
+			border-radius: 10px;
+			position: relative;
+			overflow: hidden;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+		.svg-frame {
+			width: 100%;
+			height: 100%;
+			background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.01) 0 1px, transparent 1px 30px);
+		}
+		.panel-title {
+			font-size: 12px;
+			color: var(--muted);
+			margin-bottom: 8px;
+		}
+		.stacked-container {
+			position: relative;
+		}
+		.stacked-element {
+			width: 100%;
+			height: 100%;
+			position: absolute;
+			top: 0;
+			left: 0;
+		}
+
+		/* Modern browsers (Chromium, Safari, Edge) */
+		textarea.editor::-webkit-scrollbar {
+			width: 8px;              /* slim */
+			height: 8px;
+		}
+		textarea.editor::-webkit-scrollbar-track {
+			background: transparent; /* no visible track */
+		}
+		textarea.editor::-webkit-scrollbar-thumb {
+			background-color: rgba(255, 255, 255, 0.15); /* faint pill */
+			border-radius: 999px;    /* fully rounded */
+		}
+		textarea.editor::-webkit-scrollbar-thumb:hover {
+			background-color: rgba(255, 255, 255, 0.25); /* a bit brighter on hover */
+		}
+		/* Firefox */
+		textarea.editor {
+			scrollbar-width: thin;             /* slim */
+			scrollbar-color: rgba(255,255,255,0.2) transparent;
+		}
+
+		/* Style the file input */
+		#fileLoad {
+			color: #e6eef6;
+			border: none;
+			padding: 6px 10px;
+			font-size: 14px;
+			cursor: pointer;
+		}
+		/* Hide the ugly default "Choose file" button in WebKit */
+		#fileLoad::-webkit-file-upload-button {
+			background: var(--surface);
+			color: white;
+			border: none;
+			border-radius: 4px;
+			padding: 6px 12px;
+			cursor: pointer;
+			margin-right: 10px;
+			transition: background 0.2s;
+		}
+		#fileLoad::-webkit-file-upload-button:hover {
+			background: #0891b2; /* darker accent */
+		}
+		/* Firefox */
+		#fileLoad::file-selector-button {
+			background: var(--surface);
+			color: white;
+			border: none;
+			border-radius: 4px;
+			padding: 6px 12px;
+			cursor: pointer;
+			margin-right: 10px;
+			transition: background 0.2s;
+		}
+		#fileLoad::file-selector-button:hover {
+			background: #0891b2;
+		}
+
+		#openOverlay {
+			position: fixed;
+			bottom: 20px;
+			right: 20px;
+			width: 48px;
+			height: 48px;
+			border-radius: 50%;
+			border: none;
+			background: var(--accent);
+			color: white;
+			font-size: 24px;
+			font-weight: bold;
+			cursor: pointer;
+			box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+			transition: background 0.2s, transform 0.2s;
+		}
+		#openOverlay:hover {
+			background: #0891b2; /* darker accent */
+			transform: scale(1.05);
+		}
+		#openOverlay:active {
+			transform: scale(0.95);
+		}
+	</style>
+</head>
+<body>
+	<div class="app">
+
+		<div class="center">
+			<div class="canvas-wrap">
+				<div id="canvasContainer" class="svg-frame stacked-container">
+					<canvas id="trianglesCanvas" class="stacked-element"></canvas>
+					<svg id="svgroot" class="svg-root stacked-element" viewBox="-1 -1 2 2" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;">
+						<g id="background" opacity="0.2"></g>
+						<g id="lines"></g>
+						<g id="controls"></g>
+					</svg>
+				</div>
+			</div>
+		</div>
+	</div>
+	<button id="openOverlay">&gt;_</button>
+	<div class="overlay" id="overlay">
+		<div class="panel">
+			<button id="closeBtn">&times;</button>
+			<div>
+				<input id="fileLoad" type="file" accept="image/svg+xml,image/png,image/jpeg" />
+				<hr style="border: 0; border-top: 1px solid rgba(255, 255, 255, 0.02); margin: 10px 0">
+			</div>
+			<div class="panel-horizontal">
+				<div class="panel-vertical">
+					<div class="panel-title">Vertices</div>
+					<textarea class="editor" id="vertices" autocomplete="off"></textarea>
+				</div>
+				<div class="panel-vertical">
+					<div class="panel-title">Indices</div>
+					<textarea class="editor" id="indices" autocomplete="off"></textarea>
+				</div>
+			</div>
+		</div>
+	</div>
+
+<!-- Saving the content of textareas and prevent tab key from navigation -->
+<script>
+const textareaVertices = document.getElementById("vertices");
+const textareaIndices = document.getElementById("indices");
+const storageKeyVertices = "textareaVertices";
+const storageKeyIndices = "textareaIndices";
+
+// Load saved content on page load
+textareaVertices.value = localStorage.getItem(storageKeyVertices) || "";
+textareaIndices.value = localStorage.getItem(storageKeyIndices) || "";
+
+// Save content whenever it changes
+function addAutosave(textarea, storageKey) {
+	textarea.addEventListener("input", () => {
+		localStorage.setItem(storageKey, textarea.value);
+	});
+}
+addAutosave(textareaVertices, storageKeyVertices);
+addAutosave(textareaIndices, storageKeyIndices);
+
+// prevent the `Tab` key from navigating and puth the `\t` instead
+function preventTab(textarea) {
+	textarea.addEventListener("keydown", function(e) {
+		if (e.key === "Tab") {
+			e.preventDefault(); // prevent losing focus
+
+			const start = this.selectionStart;
+			const end = this.selectionEnd;
+
+			// Set textarea value to: text before caret + tab + text after caret
+			this.value = this.value.substring(0, start) + "\t" + this.value.substring(end);
+
+			// Move caret after the tab
+			this.selectionStart = this.selectionEnd = start + 1;
+		}
+	});
+}
+preventTab(textareaVertices);
+preventTab(textareaIndices);
+</script>
+
+<!-- Opening and closing overlay -->
+<script>
+const openBtn = document.getElementById("openOverlay");
+const overlay = document.getElementById("overlay");
+const closeBtn = document.getElementById("closeBtn");
+
+openBtn.onclick = () => overlay.style.display = "flex";
+closeBtn.onclick = () => overlay.style.display = "none";
+</script>
+
+<script type="x-shader/x-vertex" id="vertex-shader-spline">#version 300 es
+
+uniform mat4 matModel;
+uniform mat4 matViewProjection;
+
+in vec3 inPos;
+in vec3 inUv;
+in vec4 inColor;
+in vec4 inColor2;
+out vec3 uv;
+out vec4 color1;
+out vec4 color2;
+
+void main() {
+	gl_Position = vec4(inPos, 1.0) * matModel * matViewProjection;
+	uv = inUv;
+	color1 = inColor;
+	color2 = inColor2;
+}
+</script>
+<script type="x-shader/x-fragment" id="fragment-shader-spline">#version 300 es
+
+precision mediump float;
+
+in vec3 uv;
+in vec4 color1;
+in vec4 color2;
+out vec4 outColor;
+
+void main() {
+	if (uv[2] > 0.5) {
+		outColor = color1;
+	}
+	else {
+		// Gradients
+		vec2 px = dFdx(uv.xy);
+		vec2 py = dFdy(uv.xy);
+		// Chain rule
+		float fx = (2.0 * uv.x) * px.x - px.y;
+		float fy = (2.0 * uv.x) * py.x - py.y;
+		// Signed distance
+		float sd = (uv.x * uv.x - uv.y) / sqrt(fx * fx + fy * fy);
+		// Linear alpha
+		float alpha = 0.5 - sd;
+		vec4 color;
+		if (alpha > 1.0)
+			// Inside
+			outColor = color1;
+		else if (alpha < 0.0)
+			// Outside
+			outColor = color2;
+		else
+			// Near boundary
+			outColor = mix(color2, color1, alpha);
+	}
+}
+</script>
+
+<script src="imageLoader.js"></script>
+<script src="trianglesRenderer.js"></script>
+<script>
+const file = document.getElementById('fileLoad');
+const background = document.getElementById('background');
+setLoader(file, background);
+
+const svg = document.getElementById('svgroot');
+const lines = document.getElementById('lines');
+const controls = document.getElementById('controls');
+
+let state = {
+	dragging: false,
+	selected: null,
+	controlStartPosition: null,
+	vertexStartPosition: null,
+	start: null,
+	current: null,
+	vertexIndex: null,
+	vertices: [],
+	indices: []
+};
+
+const canvas = document.getElementById("trianglesCanvas");
+let renderer = null;
+window.addEventListener("load", ()=>{
+	renderer = new TrianglesRenderer(canvas, document.getElementById("vertex-shader-spline").innerHTML, document.getElementById("fragment-shader-spline").innerHTML);
+}, false);
+
+function svgPoint(clientX, clientY){ const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY; const ctm = svg.getScreenCTM().inverse(); const p = pt.matrixTransform(ctm); return {x:p.x, y:p.y}; }
+function render() {
+	renderer.setTriangles(state.vertices, state.indices);
+
+	// Regenerate controls
+	while (controls.lastChild) {
+		controls.removeChild(controls.lastChild);
+	}
+	for (let i = 0; i < state.vertices.length; i++) {
+		const control = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+		//control.target.dataset.index = i;
+		control.addEventListener('pointerdown', e=>{
+			state.dragging = true;
+			state.start = svgPoint(e.clientX, e.clientY);
+			state.current = state.start;
+			state.selected = control;
+			state.controlStartPosition = {x: Number(control.getAttribute('cx')), y: Number(control.getAttribute('cy'))};
+			state.vertexStartPosition = {x: state.vertices[i].pos[0], y: state.vertices[i].pos[1]};
+			state.vertexIndex = i;
+		});
+		control.setAttribute("cx", `${state.vertices[i].pos[0]}`);
+		control.setAttribute("cy", `${state.vertices[i].pos[1]}`);
+		control.setAttribute("r", "0.01");
+		control.setAttribute("fill", state.vertices[i].type ? "white" : "gray");
+		controls.appendChild(control);
+	}
+}
+// create/edit shapes
+svg.addEventListener('pointerdown', e=>{
+})
+svg.addEventListener('pointermove', e=>{
+	if (state.dragging) {
+		state.current = svgPoint(e.clientX, e.clientY);
+		delta = {x: state.current.x - state.start.x, y: state.current.y - state.start.y};
+		state.vertices[state.vertexIndex].pos = [state.vertexStartPosition.x + delta.x, state.vertexStartPosition.y + delta.y, 0];
+		state.selected.setAttribute("cx", `${state.controlStartPosition.x + delta.x}`);
+		state.selected.setAttribute("cy", `${state.controlStartPosition.y + delta.y}`);
+		renderer.setTriangles(state.vertices, state.indices);
+	}
+})
+window.addEventListener('pointerup', e=>{
+	if (state.dragging) {
+		state.dragging = false;
+		state.start = null;
+		state.current = null;
+		state.selected = null;
+		state.controlStartPosition = null;
+		state.vertexStartPosition = null;
+		state.vertexIndex = null;
+	}
+})
+
+//function safeRun(code) {
+//	try {
+//		new Function(code)(); // safer than eval
+//	} catch (err) {
+//		console.error("Error in code:", err);
+//	}
+//}
+//function attachEditor(id) {
+//	const textarea = document.getElementById(id);
+//	textarea.addEventListener("input", () => {
+//		safeRun(textarea.value);
+//	});
+//}
+//attachEditor("vertices");
+//attachEditor("indices");
+</script>
+</body>
+</html>
+

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<title>Vector Create</title>
+		<style>
+			:root {
+				--bg: #0f1724;
+				--panel: #0b1220;
+				--accent: #06b6d4;
+				--muted: #9aa4b2;
+				--surface: #071127;
+			}
+			html, body {
+				height: 100%;
+				margin: 0;
+				font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+				background: linear-gradient(180deg, #071129 0%, #041024 100%);
+				color: #e6eef6;
+			}
+			.app {
+				display: flex;
+				height: 100vh;
+				gap: 8px;
+				padding: 12px;
+				box-sizing: border-box;
+			}
+			.left, .right {
+				width: 350px;
+				background: var(--panel);
+				border-radius: 10px;
+				padding: 10px;
+				box-shadow: 0 6px 18px rgba(2, 6, 23, .6);
+				overflow: auto;
+			}
+			.center {
+				flex: 1;
+				display: flex;
+				flex-direction: column;
+			}
+			.toolbar {
+				display: flex;
+				gap: 6px;
+				padding: 8px;
+				background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+				border-radius: 8px;
+			}
+			.btn {
+				background: transparent;
+				border: 1px solid rgba(255, 255, 255, 0.04);
+				padding: 8px;
+				border-radius: 6px;
+				color: var(--muted);
+				cursor: pointer;
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.canvas-wrap {
+				flex: 1;
+				/*margin-top: 10px;*/
+				background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), transparent);
+				border-radius: 10px;
+				position: relative;
+				overflow: hidden;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+			.svg-frame {
+				width: 100%;
+				height: 100%;
+				background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.01) 0 1px, transparent 1px 30px);
+			}
+			.panel-title {
+				font-size: 12px;
+				color: var(--muted);
+				margin-bottom: 8px;
+			}
+			.layer-item {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 6px;
+				border-radius: 6px;
+				margin-bottom: 6px;
+				background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), transparent);
+			}
+			input[type="color"], input[type="number"], input[type="text"], textarea {
+				width: 100%;
+				padding: 6px;
+				border-radius: 6px;
+				border: 1px solid rgba(255, 255, 255, 0.04);
+				background: transparent;
+				color: inherit;
+			}
+			.props-row {
+				margin-bottom: 8px;
+			}
+			.statusbar {
+				height: 30px;
+				padding: 6px 8px;
+				border-radius: 8px;
+				margin-top: 8px;
+				background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), transparent);
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				color: var(--muted);
+				font-size: 13px;
+			}
+
+			/* selection handles */
+			.handle {
+				fill: #fff;
+				stroke: #000;
+				stroke-width: 1;
+				cursor: pointer;
+			}
+
+			.stacked-container {
+				position: relative;
+			}
+			.stacked-element {
+				width: 100%;
+				height: 100%;
+				position: absolute;
+				top: 0;
+				left: 0;
+			}
+			.btn:focus, input:focus, textarea:focus {
+				border-color: var(--accent);
+				color: var(--accent);
+				box-shadow: 0 6px 20px rgba(6, 182, 212, 0.08);
+			}
+
+			#indices {
+				max-width: calc(100% - 14px);
+				min-width: calc(100% - 14px);
+			}
+			.vertices-table {
+				display: block;
+				width: 100%;
+			}
+			.vertices-row {
+				display: flex;
+				padding-left: 2px;
+				padding-right: 2px;
+			}
+			.vertices-cell {
+				height: 20px;
+			}
+			div.vertices-cell {
+				display: block;
+				margin: 0 1px;
+				font-size: 12px;
+				line-height: 20px;
+				width: 20px;
+				text-align: center;
+				cursor: pointer;
+			}
+			input.vertices-cell {
+				display: inline-block;
+				width: 38px;
+				text-align: center;
+				font-size: 10px;
+				margin-left: 1px;
+				margin-right: 1px;
+				padding-left: 1px;
+				padding-right: 1px;
+				padding-top: 0;
+				padding-bottom: 0;
+			}
+			/* Chrome, Safari, Edge, Opera */
+			input::-webkit-outer-spin-button, input::-webkit-inner-spin-button {
+				-webkit-appearance: none;
+				margin: 0;
+			}
+			/* Firefox */
+			input[type=number] {
+				-moz-appearance: textfield;
+			}
+			.left, .right {
+				-ms-overflow-style: none;  /* Internet Explorer 10+ */
+				scrollbar-width: none;  /* Firefox, Safari 18.2+, Chromium 121+ */
+			}
+			.left::-webkit-scrollbar, .right::-webkit-scrollbar { 
+				display: none;  /* Older Safari and Chromium */
+			}
+
+			.vertex-color-container {
+				position: relative;
+			}
+			.vertex-color-bg, .vertex-color {
+				position: absolute;
+				top: 0;
+				left: 0;
+				width: 100%;
+				height: 100%;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="app">
+			<div class="left">
+				<div>
+					<input id="fileLoad" type="file" accept="image/svg+xml,image/png,image/jpeg" />
+				</div>
+				<hr style="border: 0; border-top: 1px solid rgba(255, 255, 255, 0.02); margin: 10px 0">
+				<div class="panel-title">Vertices</div>
+				<div class="vertices-table" id="vertices" style="width: 100%;">
+					<div class="vertices-row">
+						<input type="number" id="x" class="vertices-cell" value="0"></input>
+						<input type="number" id="y" class="vertices-cell" value="0"></input>
+						<input type="number" id="z" class="vertices-cell" value="0"></input>
+						<div id="type" class="vertices-cell">S</div>
+						<input type="number" id="num" class="vertices-cell" value="0"></input>
+						<div id="color1" class="vertices-cell vertex-color-container">
+							<img class="vertex-color-bg" src="checker.svg">
+							<div class="vertex-color" style="background-color: rgba(255, 127, 127, 0.7);">&nbsp;</div>
+						</div>
+						<div id="color2" class="vertices-cell vertex-color-container">
+							<img class="vertex-color-bg" src="checker.svg">
+							<div class="vertex-color" style="background-color: rgba(127, 127, 255, 1);">&nbsp;</div>
+						</div>
+					</div>
+				</div>
+				<div style="display: flex; gap: 6px; margin-top: 8px">
+					<button id="addVertex" class="btn" style="width:100%; text-align:center; display: block;" hidden>＋</button>
+				</div>
+				<div class="panel-title">Indices</div>
+				<textarea id="indices" autocomplete="off" style="height:10rem;margin-right:6px;"></textarea>
+			</div>
+
+			<div class="center">
+				<div class="canvas-wrap">
+					<div id="canvasContainer" class="svg-frame stacked-container">
+						<canvas id="trianglesCanvas" class="stacked-element"></canvas>
+						<svg id="svgroot" class="svg-root stacked-element" viewBox="-0.5 -0.5 1 1" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;">
+							<!--g id="decorations">
+								<rect x="-0.5" y="-0.5" width="1" height="1" fill="rgba(255, 255, 255, 0.05)" />
+							</g-->
+							<g id="background" opacity="0.2"></g>
+							<g id="lines"></g>
+							<g id="controls"></g>
+						</svg>
+					</div>
+				</div>
+
+				<div class="statusbar" id="statusbar">
+					<div id="status" style="width:auto">Status: None</div>
+					<div style="display: flex; align-items: center">
+						<div id="zoom">Zoom: 100%</div>
+						<button id="fit" class="btn">⛶</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<script type="x-shader/x-vertex" id="vertex-shader-spline">#version 300 es
+
+			uniform mat4 matModel;
+			uniform mat4 matViewProjection;
+
+			in vec3 inPos;
+			in vec3 inUv;
+			in vec4 inColor;
+			in vec4 inColor2;
+			out vec3 uv;
+			out vec4 color1;
+			out vec4 color2;
+
+			void main() {
+				gl_Position = vec4(inPos, 1.0) * matModel * matViewProjection;
+				uv = inUv;
+				color1 = inColor;
+				color2 = inColor2;
+			}
+		</script>
+		<script type="x-shader/x-fragment" id="fragment-shader-spline">#version 300 es
+
+			precision mediump float;
+
+			in vec3 uv;
+			in vec4 color1;
+			in vec4 color2;
+			out vec4 outColor;
+
+			void main() {
+				if (uv[2] > 0.5) {
+					outColor = color1;
+				}
+				else {
+					// Gradients
+					vec2 px = dFdx(uv.xy);
+					vec2 py = dFdy(uv.xy);
+					// Chain rule
+					float fx = (2.0 * uv.x) * px.x - px.y;
+					float fy = (2.0 * uv.x) * py.x - py.y;
+					// Signed distance
+					float sd = (uv.x * uv.x - uv.y) / sqrt(fx * fx + fy * fy);
+					// Linear alpha
+					float alpha = 0.5 - sd;
+					vec4 color;
+					if (alpha > 1.0)
+						// Inside
+						outColor = color1;
+					else if (alpha < 0.0)
+						// Outside
+						outColor = color2;
+					else
+						// Near boundary
+						outColor = mix(color2, color1, alpha);
+				}
+			}
+		</script>
+
+		<script src="imageLoader.js"></script>
+		<script src="trianglesRenderer.js"></script>
+		<script>
+			const file = document.getElementById('fileLoad');
+			const background = document.getElementById('background');
+			setLoader(file, background);
+
+			const svg = document.getElementById('svgroot');
+			const lines = document.getElementById('lines');
+			const controls = document.getElementById('controls');
+
+			let state = {
+				dragging: false,
+				start: null,
+				current: null,
+				vertexIndex: 0,
+				vertices: [],
+				indices: []
+			};
+
+			const canvas = document.getElementById("trianglesCanvas");
+			let renderer = null;
+			window.addEventListener("load", ()=>{
+				renderer = new TrianglesRenderer(canvas, document.getElementById("vertex-shader-spline").innerHTML, document.getElementById("fragment-shader-spline").innerHTML);
+			}, false);
+
+			function updateControls() {
+
+			}
+			function updateVertexInputs() {
+			}
+			const sourceVertex = 1;
+			const sourceIndex = 2;
+			const sourceControl = 3;
+			function update(source) {
+				renderer.setTriangles(status.vertices, status.indices);
+				if (source === sourceVertex) {
+					updateControls();
+				}
+				if (source === sourceControl) {
+					updateVertexInputs();
+				}
+			}
+
+			// create/edit shapes
+			svg.addEventListener('pointerdown', (e)=>{
+			})
+			svg.addEventListener('pointermove',(e)=>{
+			})
+			window.addEventListener('pointerup',(e)=>{
+			})
+		</script>
+	</body>
+</html>
+
