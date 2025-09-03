@@ -13,16 +13,14 @@ function setLoader(elFile, elLoadTo) {
 
 			// Set the dimensions
 			// tall:
-			let width = 1;
-			let height = 1;
+			let width = 2;
+			let height = 2;
 			if (img.height > img.width) {
-				width = 1.0 / img.height * img.width;
-				height = 1;
+				width = 2.0 / img.height * img.width;
 			}
 			// square or wide:
 			else {
-				width = 1;
-				height = 1.0 / img.width * img.height;
+				height = 2.0 / img.width * img.height;
 			}
 			svgImage.setAttribute("x", -0.5 * width);
 			svgImage.setAttribute("y", -0.5 * height);
@@ -53,10 +51,10 @@ function setLoader(elFile, elLoadTo) {
 			const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 			const viewBox = s.getAttribute("viewBox");
 			svg.setAttribute("viewBox", viewBox);
-			svg.setAttribute("x", -0.5);
-			svg.setAttribute("y", -0.5);
-			svg.setAttribute("width", 1);
-			svg.setAttribute("height", 1);
+			svg.setAttribute("x", -1);
+			svg.setAttribute("y", -1);
+			svg.setAttribute("width", 2);
+			svg.setAttribute("height", 2);
 			// Import children
 			const nodes = s.childNodes;
 			for (const n of nodes) {

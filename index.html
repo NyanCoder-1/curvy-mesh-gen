@@ -190,10 +190,8 @@
 			background: #0891b2;
 		}
 
-		#openOverlay {
+		.uiBtn {
 			position: fixed;
-			bottom: 20px;
-			right: 20px;
 			width: 48px;
 			height: 48px;
 			border-radius: 50%;
@@ -206,12 +204,24 @@
 			box-shadow: 0 6px 18px rgba(0,0,0,0.4);
 			transition: background 0.2s, transform 0.2s;
 		}
-		#openOverlay:hover {
+		.uiBtn:hover {
 			background: #0891b2; /* darker accent */
 			transform: scale(1.05);
 		}
-		#openOverlay:active {
+		.uiBtn:active {
 			transform: scale(0.95);
+		}
+		#openOverlay {
+			bottom: 160px;
+			right: 20px;
+		}
+		#runCode {
+			bottom: 90px;
+			right: 20px;
+		}
+		#save {
+			bottom: 20px;
+			right: 20px;
 		}
 	</style>
 </head>
@@ -231,14 +241,18 @@
 			</div>
 		</div>
 	</div>
-	<button id="openOverlay">&gt;_</button>
+	<button class="uiBtn" id="openOverlay">&gt;_</button>
+	<button class="uiBtn" id="runCode">▸</button>
+	<button class="uiBtn" id="save">⤓</button>
 	<div class="overlay" id="overlay">
 		<div class="panel">
 			<button id="closeBtn">&times;</button>
 			<div>
-				<input id="fileLoad" type="file" accept="image/svg+xml,image/png,image/jpeg" />
-				<hr style="border: 0; border-top: 1px solid rgba(255, 255, 255, 0.02); margin: 10px 0">
+				<input id="fileLoad" type="file" accept="image/svg+xml,image/png,image/jpeg">
+				<input type="range" id="scaleRange" min="0.1" max="1.5" step="0.001" value="1">
+				<input type="number" id="scaleNumber">
 			</div>
+			<hr style="border: 0; border-top: 1px solid rgba(255, 255, 255, 0.02); margin: 10px 0">
 			<div class="panel-horizontal">
 				<div class="panel-vertical">
 					<div class="panel-title">Vertices</div>
@@ -357,22 +371,32 @@ void main() {
 		else
 			// Near boundary
 			outColor = mix(color2, color1, alpha);
+			//outColor = color1;
 	}
 }
 </script>
 
 <script src="imageLoader.js"></script>
 <script src="trianglesRenderer.js"></script>
+<script src="validateVertex.js"></script>
 <script>
 const file = document.getElementById('fileLoad');
 const background = document.getElementById('background');
 setLoader(file, background);
+const inputRangeScale = document.getElementById('scaleRange');
+const inputNumberScale = document.getElementById('scaleNumber');
+function setScale(scale) {
+	background.setAttribute("transform", `scale(${scale})`);
+}
+inputRangeScale.addEventListener("input", e=>{ inputNumberScale.value = e.target.value; setScale(e.target.value); });
+inputNumberScale.addEventListener("input", e=>{ inputRangeScale.value = e.target.value; setScale(e.target.value); });
 
 const svg = document.getElementById('svgroot');
 const lines = document.getElementById('lines');
 const controls = document.getElementById('controls');
 
 let state = {
+	loaded: false,
 	dragging: false,
 	selected: null,
 	controlStartPosition: null,
@@ -388,6 +412,7 @@ const canvas = document.getElementById("trianglesCanvas");
 let renderer = null;
 window.addEventListener("load", ()=>{
 	renderer = new TrianglesRenderer(canvas, document.getElementById("vertex-shader-spline").innerHTML, document.getElementById("fragment-shader-spline").innerHTML);
+	state.loaded = true;
 }, false);
 
 function svgPoint(clientX, clientY){ const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY; const ctm = svg.getScreenCTM().inverse(); const p = pt.matrixTransform(ctm); return {x:p.x, y:p.y}; }
@@ -400,7 +425,6 @@ function render() {
 	}
 	for (let i = 0; i < state.vertices.length; i++) {
 		const control = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-		//control.target.dataset.index = i;
 		control.addEventListener('pointerdown', e=>{
 			state.dragging = true;
 			state.start = svgPoint(e.clientX, e.clientY);
@@ -442,21 +466,39 @@ window.addEventListener('pointerup', e=>{
 	}
 })
 
-//function safeRun(code) {
-//	try {
-//		new Function(code)(); // safer than eval
-//	} catch (err) {
-//		console.error("Error in code:", err);
-//	}
-//}
-//function attachEditor(id) {
-//	const textarea = document.getElementById(id);
-//	textarea.addEventListener("input", () => {
-//		safeRun(textarea.value);
-//	});
-//}
-//attachEditor("vertices");
-//attachEditor("indices");
+function safeRun(code, verbose, callback) {
+	try {
+		const result = new Function("const messages = arguments[0];\n" + code)(verbose); // safer than eval
+		callback(result);
+	} catch (err) {
+		if (verbose)
+			console.error("Error in code:", err);
+		return false;
+	}
+	return true;
+}
+function VerticesEditCallback(vertices) {
+	const normVertices = VertexValidator.normalizeBatch(vertices);
+	state.vertices = normVertices;
+}
+function IndicesEditCallback(indices) {
+	if (!Array.isArray(indices)) throw new Error("expected array");
+	let normIndices = new Array(indices.length);
+	for (let i = 0; i < indices.length; i++) {
+		const num = Number(indices[i])
+		normIndices[i] = isNaN(num) ? 0 : num;
+	}
+	state.indices = normIndices;
+}
+const textareaVerticesCode = document.getElementById("vertices");
+const textareaIndicesCode = document.getElementById("indices");
+textareaVerticesCode.addEventListener("input", () => safeRun(textareaVerticesCode.value, false, vertices => {VerticesEditCallback(vertices); render();}));
+textareaIndicesCode.addEventListener("input", () => safeRun(textareaIndicesCode.value, false, indices => {IndicesEditCallback(indices); render();}));
+const runBtn = document.getElementById("runCode");
+runBtn.onclick = () => {
+	if (safeRun(textareaVerticesCode.value, true, VerticesEditCallback) && safeRun(textareaIndicesCode.value, true, IndicesEditCallback))
+		render();
+};
 </script>
 </body>
 </html>
